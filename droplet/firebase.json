@@ -1,0 +1,8 @@
+{
+  "hosting": {
+    "public": "public",
+    "headers": [
+      { "source": "**/*.@(js|css|html|json)", "headers": [ { "key": "Cache-Control", "value": "no-cache" } ] }
+    ]
+  }
+}

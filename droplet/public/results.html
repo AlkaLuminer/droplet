@@ -1,0 +1,27 @@
+<!doctype html><html lang="zh-Hant"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1"><title>測試結果</title>
+<link rel="stylesheet" href="style.css"></head><body><main id="app"><p>載入中…</p></main>
+<script type="module">
+import {db,collection,getDocs} from './firebase.js';
+const snap=await getDocs(collection(db,'responses'));
+const all=[]; snap.forEach(d=>d.data().trials.forEach(t=>all.push({pid:d.data().pid,order:d.data().order,...t})));
+const avg=a=>a.length?a.reduce((x,y)=>x+y,0)/a.length:0;
+const med=a=>{const s=[...a].sort((x,y)=>x-y),m=s.length>>1;return s.length?(s.length%2?s[m]:(s[m-1]+s[m])/2):0};
+const stat=v=>{const r=all.filter(t=>t.version===v);return{n:r.length,
+  mean:avg(r.map(t=>t.ms))/1000,med:med(r.map(t=>t.ms))/1000,
+  acc:avg(r.map(t=>+t.correct))*100,lk:avg(r.map(t=>t.likert))}};
+const A=stat('A'),B=stat('B'),max=Math.max(A.mean,B.mean,1);
+const row=(l,k,f)=>`<tr><td>${l}</td><td>${f(A[k])}</td><td>${f(B[k])}</td></tr>`;
+document.getElementById('app').innerHTML=`<h2>A/B 測試結果</h2>
+<p>參與人數：${new Set(all.map(t=>t.pid)).size}</p>
+<table><tr><th></th><th>A 政府官網</th><th>B 水滴雷達</th></tr>
+${row('樣本數','n',x=>x)}${row('平均理解時間(秒)','mean',x=>x.toFixed(1))}
+${row('中位數(秒)','med',x=>x.toFixed(1))}${row('答對率(%)','acc',x=>x.toFixed(0))}
+${row('易懂度(1–5)','lk',x=>x.toFixed(1))}</table>
+<h3>平均理解時間</h3><div class="bar a" style="width:${A.mean/max*100}%">A ${A.mean.toFixed(1)}s</div>
+<div class="bar" style="width:${B.mean/max*100}%">B ${B.mean.toFixed(1)}s</div>
+<button class="btn" id="csv">下載 CSV</button>`;
+csv.onclick=()=>{const h='pid,order,version,station,ms,answer,correct,likert\n';
+ const b=new Blob(['\ufeff'+h+all.map(t=>[t.pid,t.order,t.version,t.station,t.ms,t.answer,t.correct,t.likert].join(',')).join('\n')],{type:'text/csv'});
+ const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='ab_test.csv';a.click();};
+</script></body></html>

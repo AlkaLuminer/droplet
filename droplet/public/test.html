@@ -1,0 +1,39 @@
+<!doctype html><html lang="zh-Hant"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1"><title>水質資訊測試</title>
+<link rel="stylesheet" href="style.css"></head><body><main id="app"></main>
+<script type="module">
+import {db,collection,addDoc,serverTimestamp} from './firebase.js';
+import {STATIONS,renderRadar,renderGov} from './ui.js';
+const $=document.getElementById('app');
+// 隨機化：A/B 出場順序、各配哪個測站（兩站答案相同＝都不建議戲水），避免學習效應
+const order=Math.random()<.5?['A','B']:['B','A'];
+const sts=Math.random()<.5?['jiushe','jiugang']:['jiugang','jiushe'];
+const pid=crypto.randomUUID().slice(0,8), trials=[]; let i=0,t0=0;
+
+function intro(){ $.innerHTML=`<h2>水質資訊小測試</h2>
+ <p>接下來會看到 2 張畫面。每張請判斷：<b>這條河段現在適合下水游泳嗎？</b><br>看懂就立刻按「我看懂了」。</p>
+ <button class="btn" id="go">開始</button>`; go.onclick=show; }
+
+function show(){ const v=order[i], s=STATIONS[sts[i]];
+ $.innerHTML=`<p><b>適合下水游泳嗎？</b></p>${v==='A'?renderGov(s):renderRadar(s)}
+ <button class="btn" id="done">我看懂了</button>`;
+ t0=performance.now();
+ done.onclick=()=>ask(v,sts[i],Math.round(performance.now()-t0)); }
+
+function ask(version,station,ms){
+ $.innerHTML=`<h3>你的判斷</h3>
+ ${['適合下水','不建議下水','看不出來'].map(t=>`<label class="opt"><input type="radio" name="ans" value="${t}"> ${t}</label>`).join('')}
+ <p>這張畫面讓我容易看懂（1 很難 ～ 5 很容易）</p>
+ <select id="lk">${[1,2,3,4,5].map(n=>`<option>${n}</option>`).join('')}</select>
+ <button class="btn" id="ok">送出</button>`;
+ ok.onclick=async()=>{
+  const a=document.querySelector('input[name=ans]:checked'); if(!a) return alert('請選一個答案');
+  trials.push({version,station,ms,answer:a.value,correct:a.value==='不建議下水',likert:+lk.value});
+  if(++i<2) return show();
+  $.innerHTML='<p>送出中…</p>';
+  try{ await addDoc(collection(db,'responses'),{pid,order:order.join(''),trials,createdAt:serverTimestamp()});
+       $.innerHTML='<h2>🙏 謝謝你！</h2><p>已完成測試。</p>'; }
+  catch(e){ $.innerHTML='<p>送出失敗，請重試：'+e.message+'</p>'; console.error(e); }
+ }; }
+intro();
+</script></body></html>

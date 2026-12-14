@@ -1,0 +1,12 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{db}/documents {
+    match /responses/{id} {
+      // 任何人可新增一筆測試紀錄（格式要對），不可改、不可刪
+      allow create: if request.resource.data.keys().hasOnly(['pid','order','trials','createdAt'])
+                    && request.resource.data.trials.size() == 2;
+      allow read: if true;   // 課堂專題用；正式上線請改成需登入
+      allow update, delete: if false;
+    }
+  }
+}

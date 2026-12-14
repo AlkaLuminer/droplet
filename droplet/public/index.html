@@ -1,0 +1,121 @@
+<!doctype html><html lang="zh-Hant"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1"><title>水滴雷達｜把水質數字翻成生活答案</title>
+<meta name="description" content="頭前溪案例：興隆、舊社、舊港三站 RPI 都是未受污染，但大腸桿菌群相差約 12 倍。水滴雷達把指標翻成能釣魚、能戲水、魚能活。">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.css">
+<link rel="stylesheet" href="style.css?v=15"></head><body><main class="wide">
+<h1>💧 水滴雷達</h1>
+<div class="chips" id="views"><button class="chip" data-v="case">頭前溪案例</button><button class="chip" data-v="radar">即時雷達</button><button class="chip" data-v="find">指標查找</button></div>
+<div id="picker"><div class="search"><input id="q" type="search" placeholder="🔍 搜尋縣市、河川或測站（例：頭前溪、新竹縣）" autocomplete="off"><div class="sugg" id="sugg"></div></div>
+<div class="pick"><select id="county" aria-label="縣市"></select><select id="river" aria-label="河川"></select><select id="station" aria-label="測站"></select></div><p class="note" id="count"></p>
+<div class="chips" id="course"></div>
+<div class="chips" id="modebar"><button class="chip on" data-m="single">🖱️ 單選</button><button class="chip" data-m="compare">⚖️ 比較（最多 4 條）</button></div></div>
+<div id="finder"></div><div id="out"><section class="radar"><h2>頭前溪案例：同樣 RPI 低分，細菌差很多</h2>
+<div class="scrollx"><table><tr><th>測站</th><th>台灣 RPI</th><th>大腸桿菌群（CFU/100mL）</th><th>美國邏輯：能戲水嗎？</th></tr>
+<tr><td>興隆大橋</td><td>1.00 未（稍）受污染</td><td>430</td><td>戲水臨界</td></tr>
+<tr><td>舊社大橋</td><td>1.00 未（稍）受污染</td><td>5,000（約 12 倍）</td><td>不建議戲水</td></tr>
+<tr><td>舊港大橋</td><td>1.50 未（稍）受污染</td><td>5,100（約 12 倍）</td><td>不建議戲水</td></tr></table></div>
+<p class="note">報告取樣：環境部 2026/11 單次樣本。台灣「大腸桿菌群」與歐美、日本的細菌指標，檢驗方法與統計方式可能不同，僅供示意。</p>
+<noscript><p>互動圖卡需要啟用 JavaScript。</p></noscript></section></div>
+<footer><h3>🔗 延伸查閱</h3>
+<details class="lk" open><summary>🇹🇼 臺灣監測與指標</summary><div class="links">
+<a target="_blank" rel="noopener" href="https://wq.moenv.gov.tw/EWQP/zh/EnvWaterMonitoring/RiverWaterQuality.aspx">全國環境水質監測資訊網<small>查各測站最近一次的溶氧、BOD、SS、氨氮、大腸桿菌群與 RPI</small></a>
+<a target="_blank" rel="noopener" href="https://wq.moenv.gov.tw/EWQP/zh/Encyclopedia/NounDefinition/Pedia_37.aspx">河川污染指數 RPI 定義<small>查 RPI 怎麼算、各等級的分數門檻</small></a></div></details>
+<details class="lk"><summary>🌍 國際基準參考（美／歐／日）</summary><div class="links">
+<a target="_blank" rel="noopener" href="https://www.epa.gov/wqc/recreational-water-quality-criteria-and-methods">🇺🇸 美國 EPA 遊憩水質基準<small>查游泳的 E. coli 門檻（GM、STV）</small></a>
+<a target="_blank" rel="noopener" href="https://www.epa.gov/wqc/aquatic-life-criteria-ammonia">🇺🇸 美國 EPA 淡水氨基準<small>查氨對水生生物的急性、慢性門檻</small></a>
+<a target="_blank" rel="noopener" href="https://environment.ec.europa.eu/topics/water/water-framework-directive_en">🇪🇺 歐盟水框架指令 WFD<small>查「用生物判斷生態狀態」的五級做法</small></a>
+<a target="_blank" rel="noopener" href="https://environment.ec.europa.eu/topics/water/bathing-water-quality_en">🇪🇺 歐盟游泳水質指令<small>查內陸水體 E. coli 優／良／差分級</small></a>
+<a target="_blank" rel="noopener" href="https://www.env.go.jp/kijun/mizu.html">🇯🇵 日本環境省水質環境基準<small>查河川類型 AA～E 與健康項目（鎘、鉛等）</small></a></div></details>
+<details class="lk"><summary>☎️ 通報與客服（中央）</summary><div class="links">
+<a target="_blank" rel="noopener" href="https://www.moenv.gov.tw/">環境部官方網站<small>到站內「聯絡我們／民意信箱」提出意見</small></a>
+<a href="tel:+886223117722">環境部總機 (02) 2311-7722<small>點擊可直接撥號；地方環保局客服暫未收錄</small></a></div></details>
+<p class="note">除前兩個為簡報使用過的網址外，其餘連結請開啟確認。魚類區間依文獻估算，非官方標準。臺灣監測的大腸桿菌群與美、歐、日本的細菌指標及檢驗方式可能不同，數值僅供參考／示意。</p></footer>
+</main>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.js"></script>
+<script type="module">
+import {STATIONS,FIND,loadStations,loadGeo,loadElevation,renderRadar,renderCompare,repOf,riverCourse,courseCounties,renderCase,renderExplore,initMap} from './ui.js?v=15';
+const $=id=>document.getElementById(id);
+const esc=t=>String(t).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const nz=t=>String(t||'').replace(/台/g,'臺').toLowerCase();   // 台／臺視為相同
+const zh=(a,b)=>a.localeCompare(b,'zh-Hant');
+let cmpMode=false, cmp=[], rep={};
+let view='case', st, county='', river='', sel={t:'ind',id:'RPI'};
+const ent=()=>Object.entries(STATIONS), rv=s=>s.river||'其他';
+// 縣市排序：西部由北到南 → 東部由北到南 → 離島
+const ORD='基隆市,臺北市,新北市,桃園市,新竹市,新竹縣,苗栗縣,臺中市,彰化縣,南投縣,雲林縣,嘉義市,嘉義縣,臺南市,高雄市,屏東縣,宜蘭縣,花蓮縣,臺東縣,澎湖縣,金門縣,連江縣'.split(',').map(nz);
+const oi=c=>{const i=ORD.indexOf(nz(c));return i<0?99:i;};
+const counties=()=>[...new Set(ent().map(([,s])=>s.county).filter(Boolean))].sort((a,b)=>oi(a)-oi(b)||zh(a,b));
+const riversIn=c=>[...new Set(ent().filter(([,s])=>!c||s.county===c).map(([,s])=>rv(s)))].sort(zh);
+const stationsOf=(r,c)=>ent().filter(([,s])=>rv(s)===r&&(!c||s.county===c)).map(([k])=>k);
+
+$('finder').innerHTML=FIND.map(g=>`<div class="grp"><b>${g.g}</b>${g.items.map(i=>`<button class="chip" data-t="${i.t}" data-id="${i.id}">${i.l}</button>`).join('')}</div>`).join('');
+const on=(root,fn)=>[...root.querySelectorAll('.chip')].forEach(b=>b.classList.toggle('on',fn(b)));
+
+function fill(){
+  $('county').innerHTML='<option value="">全部縣市</option>'+counties().map(c=>`<option value="${esc(c)}">${esc(c)}</option>`).join('');
+  $('county').value=county;
+  const rs=riversIn(county); if(!rs.includes(river)) river=rs[0];
+  // 河流跨縣市：縣市只用來「找河」；選到河之後，整條河（所有縣市）的測站都串在一起
+  $('river').innerHTML=rs.map(r=>{ const all=ent().filter(([,s])=>rv(s)===r), n=county?all.filter(([,s])=>s.county===county).length:all.length;
+    return `<option value="${esc(r)}">${esc(r)}（${county?n+'／':''}${all.length} 站）</option>`; }).join('');
+  $('river').value=river;
+  const ks=riverCourse(river); if(!ks.includes(st)) st=(county&&ks.find(k=>STATIONS[k].county===county))||ks[0];
+  const grp=new Map(); ks.forEach(k=>{ const c=STATIONS[k].county||'其他'; if(!grp.has(c)) grp.set(c,[]); grp.get(c).push(k); });
+  $('station').innerHTML=[...grp].map(([c,l])=>`<optgroup label="${esc(c)}">${l.map(k=>`<option value="${k}">${esc(STATIONS[k].name)}${STATIONS[k].snapshot?'（報告取樣）':''}${STATIONS[k].township?'（'+esc(STATIONS[k].township)+'）':''}</option>`).join('')}</optgroup>`).join('');
+  $('station').value=st;
+  const segs=courseCounties(river);
+  $('course').innerHTML=`<small class="note">🏞️ ${esc(river)}${segs.length>1?` 跨 ${segs.length} 個縣市（上游→下游）：`:`（僅在 ${esc(segs[0]?segs[0].county:'')}）`}</small>`
+    +segs.map((g,i)=>`${i?'<span class="arr">→</span>':''}<button class="chip seg" style="border-color:${g.color};color:${g.color}" data-seg="${g.firstKey}">${esc(g.county)} ${g.n} 站</button>`).join('');
+  const n=ent().filter(([,s])=>!county||s.county===county).length;
+  $('count').textContent=`${county||'全台'}：${rs.length} 條河川、${n} 個測站`;
+}
+$('course').onclick=e=>{ const k=e.target.dataset.seg; if(k){ st=k; fill(); draw(); } };
+function addCmp(r){ if(!cmp.includes(r)){ if(cmp.length>=4){ $('count').textContent='最多比較 4 條，請先移除一條'; return; } cmp.push(r); } }
+function toggleCmp(r){ cmp.includes(r)?cmp.splice(cmp.indexOf(r),1):addCmp(r); }
+function pick(c,r,k){ if(cmpMode&&view==='radar'){ addCmp(r); county=c; river=r; fill(); draw(); $('sugg').innerHTML=''; return; }
+  county=c; river=r; st=k; fill(); draw(); $('sugg').innerHTML=''; }
+
+function search(raw){
+  const q=nz(raw.trim()), box=$('sugg'); box.innerHTML=''; if(!q) return;
+  const items=[], seen=new Set(), add=(key,html,fn)=>{ if(!seen.has(key)){seen.add(key);items.push([html,fn]);} };
+  counties().filter(c=>nz(c).includes(q)).forEach(c=>riversIn(c).forEach(r=>add('r|'+c+'|'+r,`🏞️ ${esc(r)}<small>${esc(c)}</small>`,()=>pick(c,r))));
+  riversIn('').filter(r=>nz(r).includes(q)).forEach(r=>{
+    const cs=[...new Set(ent().filter(([,s])=>rv(s)===r).map(([,s])=>s.county).filter(Boolean))];
+    add('r||'+r,`🏞️ ${esc(r)}<small>${esc(cs.join('、'))}</small>`,()=>pick('',r)); });
+  ent().filter(([,s])=>nz(s.name).includes(q)).forEach(([k,s])=>add('s|'+k,`📍 ${esc(s.name)}<small>${esc(rv(s))}・${esc(s.county||'')}</small>`,()=>pick('',rv(s),k)));
+  if(!items.length){ box.innerHTML=`<p class="note">❌ 查無此欄：「${esc(raw.trim())}」。請輸入縣市、河川或測站名稱。</p>`; return; }
+  items.slice(0,40).forEach(([html,fn])=>{ const b=document.createElement('button'); b.className='sg'; b.innerHTML=html; b.onclick=fn; box.appendChild(b); });
+  if(items.length>40){ const p=document.createElement('p'); p.className='note'; p.textContent=`共 ${items.length} 項，只顯示前 40 項，請輸入更多字縮小範圍。`; box.appendChild(p); }
+}
+function draw(){
+  const y=window.scrollY;
+  $('finder').style.display=view==='find'?'block':'none'; $('picker').style.display=view==='case'?'none':'block';
+  let key=st;
+  if(view==='radar'&&cmpMode){ const items=cmp.map(r=>({river:r,key:(STATIONS[rep[r]]&&rep[r])||repOf(r)})); $('out').innerHTML=renderCompare(items); key=(items[0]&&items[0].key)||st; }
+  else $('out').innerHTML=view==='case'?renderCase():view==='radar'?renderRadar(STATIONS[st]):renderExplore(sel.t,sel.id,STATIONS[st]);
+  if(view==='radar') initMap('map',key,{cmpMode,cmp,pick:k=>{st=k;county='';river=rv(STATIONS[k]);fill();draw();},toggle:r=>{toggleCmp(r);draw();}});
+  on($('views'),b=>b.dataset.v===view); on($('finder'),b=>b.dataset.t===sel.t&&b.dataset.id===sel.id);
+  [...$('modebar').children].forEach(b=>b.classList.toggle('on',(b.dataset.m==='compare')===cmpMode)); $('modebar').style.display=view==='radar'?'flex':'none';
+  window.scrollTo(0,y);
+}
+$('modebar').onclick=e=>{ const m=e.target.dataset.m; if(!m) return; cmpMode=m==='compare'; if(cmpMode&&!cmp.length&&river) addCmp(river); draw(); };
+$('views').onclick=e=>{if(e.target.dataset.v){view=e.target.dataset.v;draw();}};
+// 「看完整雷達」：官方測站全名常帶後綴（如「興隆大橋下游約800公尺豆腐岩」），所以用「包含」比對；找不到就改用搜尋
+$('out').addEventListener('click',e=>{ const r=e.target.closest('[data-rm]')?.dataset.rm; if(r){ toggleCmp(r); draw(); } });
+$('out').addEventListener('change',e=>{ if(e.target.classList.contains('rep')){ rep[e.target.dataset.river]=e.target.value; draw(); } });
+$('out').onclick=e=>{ const n=e.target.closest('[data-go]')?.dataset.go; if(!n) return;
+  const k=(ent().find(([,s])=>rv(s)==='頭前溪'&&s.name.includes(n))||ent().find(([,s])=>s.name.includes(n))||[])[0];
+  if(k){ county=''; river=rv(STATIONS[k]); st=k; view='radar'; fill(); draw(); }
+  else { view='radar'; draw(); $('q').value=n; search(n); }
+  window.scrollTo(0,0); };
+$('q').oninput=e=>search(e.target.value);
+$('county').onchange=()=>{county=$('county').value;st=null;fill();draw();};
+$('river').onchange=()=>{river=$('river').value;st=null; if(cmpMode&&view==='radar') addCmp(river); fill();draw();};
+$('station').onchange=()=>{st=$('station').value;draw();};
+$('finder').onclick=e=>{if(e.target.dataset.t){sel={t:e.target.dataset.t,id:e.target.dataset.id};draw();}};
+await Promise.all([loadStations(),loadGeo()]);
+// 高程用來判斷流向：最多等 6 秒；若較晚才取得，之後自動重畫一次
+let late=false; const elev=loadElevation(); await Promise.race([elev,new Promise(r=>setTimeout(()=>{late=true;r();},6000))]);
+elev.then(()=>{ if(late&&view==='radar') draw(); });
+st=STATIONS.jiushe?'jiushe':Object.keys(STATIONS)[0]; river=STATIONS[st].river||'其他'; fill(); draw();
+</script></body></html>
