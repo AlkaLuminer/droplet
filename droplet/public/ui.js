@@ -133,21 +133,41 @@ ${s.snapshot?`<p class="note">📌 這是報告取樣測站（環境部 2026/11�
 
 const esc=t=>String(t).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 // ── 《水滴雷達》三張生活卡（組員設計稿）──
-const SRC={"頭前溪":{where:"新竹縣 竹北市",backup:"寶山水庫",plant:"",demo:true}};     // 設計稿的示意資料；其他河可在 data/water-source.json 補
+const BACKUP_PDF={5:"雲林清水南送、臺南清水北送",6:"嘉義清水南送、高雄清水北送",7:"曾文水庫、南化水庫（備援使用）、臺南清水南送"};   // 水利署「自來水水源供需圖」114/03，僅嘉義、臺南、高雄
+const coreName=r=>String(r||"").replace(/[(（].*$/,"");
+const srcTokens=t=>[...new Set(String(t).match(/[\u4e00-\u9fa5]{1,6}(?:水庫|溪|河|堰|圳|湧泉|伏流水|地下水|深井|坑)/g)||[])];
+const roc=m=>/^\d{5}$/.test(m)?`民國${+m.slice(0,3)}年${+m.slice(3)}月`:String(m||"");
+// 這條河是哪些台水淨水場的原水來源；測站所在鄉鎮由哪些淨水場供水
+const kmBetween=(a,b)=>Math.hypot((a.lat-b.lat)*111,(a.lng-b.lng)*111*Math.cos(a.lat*Math.PI/180));
+function plantsOf(river,township,s){ const P=GEO.plants||[], c=coreName(river), ll=s&&Number.isFinite(s.lat)&&Number.isFinite(s.lng);
+  let byRiver=c?P.filter(p=>p.source.includes(c)):[]; if(ll) byRiver=[...byRiver].sort((a,b)=>kmBetween(a,s)-kmBetween(b,s));   // 離測站近的排前面
+  // 鄉鎮名稱會重複（各縣都有「北區」「東區」），所以只採用 30 公里內的淨水場；沒有座標的測站不做鄉鎮比對
+  const byTown=(township&&ll)?P.filter(p=>p.area.includes(township)&&kmBetween(p,s)<30).sort((a,b)=>kmBetween(a,s)-kmBetween(b,s)):[];
+  return {byRiver,byTown}; }
 const quality=s=>{ if(s.rpi==null&&s.coli==null) return ["na","無資料"];
   const bad=(s.rpi!=null&&s.rpi>3)||(s.coli!=null&&s.coli>1000), warn=(s.rpi!=null&&s.rpi>2)||(s.coli!=null&&s.coli>410);
   return bad?["bad","不佳"]:warn?["warn","注意"]:["ok","良好"]; };
 function sourceCard(s){
-  const r=s.river||"", ks=riverCourse(r), up=ks.length>1?STATIONS[ks[0]]:null, sts=ks.map(k=>STATIONS[k]), intake=sts.find(x=>/取水/.test(x.name))||sts.find(x=>/堰/.test(x.name.replace(/[(（].*$/,"")));
-  const cfg=(GEO.src||{})[r]||SRC[r]||{}, where=cfg.where||[s.county,s.township].filter(Boolean).join(" "), [qc,ql]=quality(s);
-  const node=(ico,t,sub)=>`<div class="node"><span class="ni">${ico}</span><b>${t}</b><small>${sub?esc(sub):"尚無資料"}</small></div>`;
+  const r=s.river||"", ks=riverCourse(r), sts=ks.map(k=>STATIONS[k]), up=ks.length>1?sts[0]:null;
+  const intake=sts.find(x=>/取水/.test(x.name))||sts.find(x=>/堰/.test(x.name.replace(/[(（].*$/,"")));
+  const {byRiver,byTown}=plantsOf(r,s.township,s), tpe=GEO.taipei?Object.entries(GEO.taipei.sources||{}).filter(([,x])=>x.river===r).map(([n])=>n):[];
+  const where=[s.county,s.township].filter(Boolean).join(" "), [qc,ql]=quality(s);
+  const plantTxt=byRiver.length?byRiver.slice(0,3).map(p=>p.name).join("、")+(byRiver.length>3?` 等 ${byRiver.length} 座`:""):(tpe.length?`臺北自來水事業處（${tpe.join("、")}）`:"");
+  const sv=byRiver.find(p=>!/未供水/.test(p.area))||byRiver[0], area=sv?sv.area.slice(0,30)+(sv.area.length>30?"…":""):(tpe.length?"臺北市、新北市部分地區":where);
+  const node=(ico,t,sub,none)=>`<div class="node"><span class="ni">${ico}</span><b>${t}</b><small>${sub?esc(sub):none||"尚無資料"}</small></div>`;
+  // 同供水區的其他水源（台水原水來源欄位）＋ 水利署供需圖的備援（僅嘉義、臺南、高雄）
+  const reg=(byRiver[0]||byTown[0]||{}).region, core=coreName(r);
+  const others=reg?[...new Set((GEO.plants||[]).filter(p=>p.region===reg).flatMap(p=>srcTokens(p.source)))].filter(t=>!t.includes(core)&&!core.includes(t)).slice(0,5):[];
+  const backup=[others.length?"同供水區的其他水源："+others.join("、"):"",BACKUP_PDF[reg]?"備援（水利署）："+BACKUP_PDF[reg]:""].filter(Boolean).join("；");
+  const home=byTown.length?`🏠 ${esc(s.township)} 的自來水來源：${esc([...new Set(byTown.flatMap(p=>srcTokens(p.source)))].slice(0,4).join("、")||byTown[0].source)}（${esc(byTown.slice(0,2).map(p=>p.name).join("、"))}）`:"";
   return `<div class="lcard"><small class="cap">畫面 1／水源溯源卡</small><h3>你的水從哪裡來</h3>
     <div class="where">📍 ${esc(where||"（尚無資料）")}</div>
     <div class="main"><small>主要水源</small><div class="rname">${esc(r||"—")}</div>
-      <div class="chain">${node("🏔️","上游山區",up&&up.name)}<i class="lnk"></i>${node("🏗️","取水堰／取水口",intake&&intake.name)}<i class="lnk"></i>${node("🏭","淨水場",cfg.plant)}<i class="lnk"></i>${node("🚰","你家水龍頭",where)}</div></div>
-    <div class="two"><div class="mini2"><small>備援水源</small><b>${esc(cfg.backup||"尚無資料")}</b></div>
+      <div class="chain">${node("🏔️","上游山區",up&&up.name)}<i class="lnk"></i>${node("🏗️","取水堰／取水口",intake&&intake.name,"此河無取水口測站")}<i class="lnk"></i>${node("🏭","淨水場",plantTxt,"無對應淨水場")}<i class="lnk"></i>${node("🚰","你家水龍頭",area)}</div></div>
+    ${home?`<div class="where">${home}</div>`:""}
+    <div class="two"><div class="mini2"><small>備援／其他水源</small><b>${esc(backup||"尚無資料")}</b></div>
       <div class="mini2"><small>最近一次水質（${esc(s.date||"")}）</small><b class="q ${qc}">${ql}</b></div></div>
-    <p class="note">上游與取水口取自環境部測站名稱；${cfg.demo?"備援水源、淨水場為設計稿示意":"備援水源、淨水場需自備資料"}，正式版以官方公告為準。</p></div>`; }
+    <p class="note">淨水場、供水轄區、原水來源：台灣自來水公司「供水轄區資訊」（用河名比對原水來源）；上游與取水口取自環境部測站；備援僅嘉義、臺南、高雄有水利署供需圖。台水以外的供水單位（如臺北自來水事業處）與地下水源未涵蓋。</p></div>`; }
 function ecoCard(s){
   const [sc]=swim(s), f=fishing(s), notes=["最挑水質的魚","中等耐受","最耐污的魚"];
   const rows=["sb","cr","tl"].map((k,i)=>{ const F=FISHES[k], a=alive(s,F);
@@ -155,12 +175,27 @@ function ecoCard(s){
   return `<div class="lcard"><small class="cap">畫面 2／生態與用途圖示</small><h3>${esc(s.name)}河段，魚說了算</h3>${rows}
     <div class="tags">${f==null?`<div class="tag na">🎣 無資料</div>`:`<div class="tag ${f?"ok":"bad"}">${f?"🎣 可釣魚":"🚫 不宜釣魚"}</div>`}<div class="tag ${sc}">${sc==="na"?"🏊 無資料":"🏊 "+swim(s)[1]}</div></div>
     <p class="note">依 DO、氨氮、SS 換算${s.coli!=null?`；大腸桿菌群 ${s.coli.toLocaleString()}，故${swim(s)[1]}`:""}。魚類區間依文獻估算。</p></div>`; }
-function healthCard(){
-  const m=["鎘","鉛","砷","汞"].map(x=>`<div class="mini2"><small>${x}</small><b>✔ 未檢出</b></div>`).join("");
+// 出廠水重金屬：台水「近幾年水質歷史資料」最近一個月；標準值為飲用水水質標準（mg/L，請核對最新公告）
+const TAP_STD={As:0.01,Pb:0.01,Hg:0.002,Cd:0.005}, MN={As:"砷",Pb:"鉛",Hg:"汞",Cd:"鎘"};
+function judge(v,std){ v=String(v==null?"":v).trim(); if(!v||v==="--") return ["na","無資料"]; if(/^ND$/i.test(v)) return ["ok","未檢出"];
+  const lt=/^[<＜]/.test(v), n=parseFloat(v.replace(/^[<＜]/,"")); if(!Number.isFinite(n)) return ["na","無資料"];
+  return lt?(n<=std?["ok",`未檢出（<${n}）`]:["na",`無法判定（偵測極限 ${n} 高於標準 ${std}）`]):(n<=std?["ok",`${n}（符合）`]:["bad",`${n}（超標）`]); }
+function judgeRaw(x){ const n=parseFloat(x.v), dl=parseFloat(x.dl), lim=parseFloat(x.limit);   // 北水處原水：數值 0＝低於偵測極限
+  if(!Number.isFinite(n)) return ["na","無資料"]; if(n===0) return Number.isFinite(dl)&&Number.isFinite(lim)&&dl>lim?["na",`無法判定（偵測極限 ${dl} 高於標準 ${lim}）`]:["ok",`未檢出（偵測極限 ${Number.isFinite(dl)?dl:"—"}）`];
+  return n<=lim?["ok",`${n}（符合）`]:["bad",`${n}（超標）`]; }
+function healthCard(s){
+  const {byRiver,byTown}=plantsOf(s.river,s.township,s), withTap=[...byTown.filter(p=>p.tap&&byRiver.includes(p)),...byRiver.filter(p=>p.tap)].filter((p,i,a)=>a.indexOf(p)===i).slice(0,2);
+  const tpe=GEO.taipei?Object.entries(GEO.taipei.sources||{}).filter(([,x])=>x.river===s.river):[];
+  const blocks=[], all=[];
+  withTap.forEach(p=>{ const cells=Object.keys(MN).map(k=>{ const j=judge(p.tap[k],TAP_STD[k]); all.push(j[0]); return `<div class="mini2"><small>${MN[k]}</small><b class="q ${j[0]}">${j[0]==="ok"?"✔ ":j[0]==="bad"?"✖ ":"？ "}${esc(j[1])}</b></div>`; }).join("");
+    blocks.push(`<small class="cap">台水 ${esc(p.tap.plant||p.name)}｜出廠水｜${roc(p.tap.month)}</small><div class="four">${cells}</div>`); });
+  if(!blocks.length) tpe.slice(0,2).forEach(([n,x])=>{ const cells=Object.keys(MN).map(k=>{ const v=x.values[k]; const j=v?judgeRaw(v):["na","無資料"]; all.push(j[0]); return `<div class="mini2"><small>${MN[k]}</small><b class="q ${j[0]}">${j[0]==="ok"?"✔ ":j[0]==="bad"?"✖ ":"？ "}${esc(j[1])}</b></div>`; }).join("");
+    blocks.push(`<small class="cap">臺北自來水事業處 ${esc(n)}水源｜原水｜${esc(GEO.taipei.month)}</small><div class="four">${cells}</div>`); });
+  const cls=!all.length?"na":all.includes("bad")?"bad":all.includes("na")?"warn":"ok", head={ok:"✅ <b>檢測項目均未超標</b>",warn:"❔ <b>部分項目無法判定</b>",bad:"⚠️ <b>有項目超標</b>",na:"❔ <b>尚無對應的檢測資料</b>"}[cls];
   return `<div class="lcard"><small class="cap">畫面 3／健康紅線警示</small><h3>有毒物質零檢出嗎</h3>
-    <div class="allok">✅ <b>全部通過</b><br><small>最近一次檢測，無超標項目</small></div><div class="four">${m}</div>
-    <b>吃魚、飲水都放心</b><p class="note">示意資料，正式版請填入環境部實測數據。台灣鎘、鉛的偵測極限高於日本基準，「未檢出」不等於達標。</p></div>`; }
-const lifeCards=s=>`<div class="life">${sourceCard(s)}${ecoCard(s)}${healthCard()}</div>`;
+    <div class="allok ${cls}">${head}<br><small>${blocks.length?"砷、鉛、汞、鎘（mg/L）":"這條河沒有對應的淨水場水質資料"}</small></div>${blocks.join("")}
+    <p class="note">資料：台灣自來水公司「近幾年水質歷史資料」（出廠水）；標準值取飲用水水質標準（砷、鉛 0.01、汞 0.002、鎘 0.005 mg/L，請核對最新公告）。這是淨水場水質，不含魚體，也不代表河水本身；偵測極限高於標準時只能寫「無法判定」。</p></div>`; }
+const lifeCards=s=>`<div class="life">${sourceCard(s)}${ecoCard(s)}${healthCard(s)}</div>`;
 const mapBlock=cmp=>`<div id="map" class="map tall"></div><div class="legend"><span>👆 ${cmp?"點河流或測站加入／移除比較（最多 4 條）":"點地圖上的河流或測站來選取"}</span><span>📍 測站（內部顏色＝戲水風險；選到的河，外圈顏色＝所屬縣市）</span><span id="rv-leg">〰️ 河道（載入中…）</span><span>⬡ 流域範圍（示意）</span><span>🟢 使用範圍（示意：選到的河流才顯示）</span></div>`;
 const COLORS=["#1e88e5","#d81b60","#6a1b9a","#6d4c41"]; export const CMP_COLORS=COLORS;
 const CC=["#e67e22","#8e44ad","#16a085","#c0392b","#2980b9","#7f8c8d"];     // 縣市（管轄）顏色
@@ -328,9 +363,10 @@ function towardSea(o){ return coastDist(o[o.length-1])<=coastDist(o[0])?o:[...o]
 //  rivers.json  {"頭前溪":[[緯度,經度],...]}（多段可用 [[[緯,經],...],[[緯,經],...]]）
 //  basins.json  {"頭前溪":[[緯度,經度],...]}（流域邊界，多邊形）
 //  intakes.json [{"name":"某取水口","river":"頭前溪","lat":24.8,"lng":121.0,"km":3}]
-const GEO={rivers:{},basins:{},intakes:[],src:{}};
+const GEO={rivers:{},basins:{},intakes:[],src:{},plants:[],taipei:null};
 //  water-source.json  {"頭前溪":{"where":"新竹縣 竹北市","backup":"寶山水庫","plant":"某淨水場"}}（水源溯源卡用，沒有的欄位會顯示「尚無資料」）
 export async function loadGeo(){
+  try{ const r=await fetch("data/plants.json",{cache:"no-cache"}); if(r.ok){ const j=await r.json(); GEO.plants=j.plants||[]; GEO.taipei=j.taipei||null; } }catch(e){}   // 台水淨水場＋出廠水水質
   for(const [k,f] of [["rivers","rivers.json"],["basins","basins.json"],["intakes","intakes.json"],["src","water-source.json"]]){
     try{ const r=await fetch("data/"+f,{cache:"no-cache"}); if(r.ok) GEO[k]=await r.json(); }catch(e){} } }
 

@@ -154,3 +154,5 @@ select optgroup{font-weight:700;color:#143a5e}
 .lcard .tags{display:flex;gap:8px}.lcard .tag{flex:1;text-align:center;padding:12px 6px;border-radius:12px;font-weight:700}
 .tag.ok{background:var(--ok);color:#1c7a6e}.tag.warn{background:var(--warn);color:#9a6a00}.tag.bad{background:var(--bad);color:#c0392b}.tag.na{background:#eef1f4;color:#778}
 .allok{background:var(--ok);color:#1c7a6e;border-radius:16px;padding:12px 14px}
+.allok.warn{background:var(--warn);color:#9a6a00}.allok.bad{background:var(--bad);color:#c0392b}.allok.na{background:#eef1f4;color:#667}
+.four .mini2 b{font-size:.9rem;line-height:1.35}

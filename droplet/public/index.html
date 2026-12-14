@@ -2,7 +2,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1"><title>水滴雷達｜把水質數字翻成生活答案</title>
 <meta name="description" content="頭前溪案例：興隆、舊社、舊港三站 RPI 都是未受污染，但大腸桿菌群相差約 12 倍。水滴雷達把指標翻成能釣魚、能戲水、魚能活。">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.css">
-<link rel="stylesheet" href="style.css?v=15"></head><body><main class="wide">
+<link rel="stylesheet" href="style.css?v=16"></head><body><main class="wide">
 <h1>💧 水滴雷達</h1>
 <div class="chips" id="views"><button class="chip" data-v="case">頭前溪案例</button><button class="chip" data-v="radar">即時雷達</button><button class="chip" data-v="find">指標查找</button></div>
 <div id="picker"><div class="search"><input id="q" type="search" placeholder="🔍 搜尋縣市、河川或測站（例：頭前溪、新竹縣）" autocomplete="off"><div class="sugg" id="sugg"></div></div>
@@ -33,7 +33,7 @@
 </main>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.js"></script>
 <script type="module">
-import {STATIONS,FIND,loadStations,loadGeo,loadElevation,renderRadar,renderCompare,repOf,riverCourse,courseCounties,renderCase,renderExplore,initMap} from './ui.js?v=15';
+import {STATIONS,FIND,loadStations,loadGeo,loadElevation,renderRadar,renderCompare,repOf,riverCourse,courseCounties,renderCase,renderExplore,initMap} from './ui.js?v=16';
 const $=id=>document.getElementById(id);
 const esc=t=>String(t).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const nz=t=>String(t||'').replace(/台/g,'臺').toLowerCase();   // 台／臺視為相同
